@@ -4,6 +4,7 @@ import llm
 from llm.default_plugins.openai_models import Chat
 from pydantic import Field
 from typing import Optional
+from enum import Enum
 import json
 import click
 
@@ -16,12 +17,26 @@ except ImportError:
     HAS_ASYNC_CHAT = False
 
 
+class ReasoningEffortEnum(str, Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+
+
 class _mixin:
     class Options(Chat.Options):
-        pass
+        reasoning_effort: Optional[ReasoningEffortEnum] = Field(
+            description='One of "high", "medium", or "low" to control reasoning effort',
+            default=None,
+        )
 
     def build_kwargs(self, prompt, stream):
         kwargs = super().build_kwargs(prompt, stream)
+        
+        # Add reasoning_effort directly to kwargs if set
+        if prompt.options.reasoning_effort:
+            kwargs["reasoning_effort"] = prompt.options.reasoning_effort
+        
         return kwargs
 
 
